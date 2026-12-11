@@ -23,6 +23,7 @@ import {
   ListItemButton,
   ListItemText,
   CssBaseline,
+  Tooltip,
 } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
 import GitHubIcon from "@mui/icons-material/GitHub";
@@ -44,11 +45,14 @@ import LocationOnIcon from "@mui/icons-material/LocationOn";
 import DownloadIcon from "@mui/icons-material/Download";
 import Brightness4Icon from "@mui/icons-material/Brightness4";
 import Brightness7Icon from "@mui/icons-material/Brightness7";
+import ViewInArIcon from "@mui/icons-material/ViewInAr";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import { useInView } from "react-intersection-observer";
 
 import ProfilePhoto from "./assets/profile-photo.jpg";
 import ResumeFile from "./assets/praveen-kumar-patil-resume.docx?url";
+import ThreeBackground from "./components/ThreeBackground";
+import Tilt3DCard from "./components/Tilt3DCard";
 
 const EMAIL = "patilpraveen1432@gmail.com";
 const PHONE_DISPLAY = "+91 7842753302";
@@ -72,14 +76,14 @@ const getTheme = (mode) =>
         ? {
             primary: { main: "#1a73e8" },
             secondary: { main: "#0ea5e9" },
-            background: { default: "#f7f9fc", paper: "#ffffff" },
-            text: { primary: "#1f2937", secondary: "#4b5563" },
+            background: { default: "#f3f7fc", paper: "#ffffff" },
+            text: { primary: "#0f172a", secondary: "#475569" },
           }
         : {
-            primary: { main: "#60a5fa" },
-            secondary: { main: "#38bdf8" },
-            background: { default: "#111827", paper: "#1f2937" },
-            text: { primary: "#f9fafb", secondary: "#d1d5db" },
+            primary: { main: "#38bdf8" },
+            secondary: { main: "#818cf8" },
+            background: { default: "#070d19", paper: "#111c2d" },
+            text: { primary: "#f8fafc", secondary: "#cbd5e1" },
           }),
     },
     shape: { borderRadius: 16 },
@@ -87,15 +91,14 @@ const getTheme = (mode) =>
       MuiCard: {
         styleOverrides: {
           root: {
-            borderRadius: 20,
-            transition: "transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out",
+            borderRadius: 22,
           },
         },
       },
-      MuiPaper: { styleOverrides: { root: { borderRadius: 20 } } },
+      MuiPaper: { styleOverrides: { root: { borderRadius: 22 } } },
       MuiButton: {
         styleOverrides: {
-          root: { textTransform: "none", fontWeight: 600, borderRadius: 10 },
+          root: { textTransform: "none", fontWeight: 600, borderRadius: 12 },
         },
       },
     },
@@ -206,6 +209,7 @@ const EXPERIENCE_POINTS = [
 ];
 
 const AnimatedSection = React.forwardRef(function AnimatedSection({ id, children, alternateBg }, ref) {
+  const theme = useTheme();
   const { ref: viewRef, inView } = useInView({
     triggerOnce: true,
     threshold: 0.08,
@@ -223,12 +227,19 @@ const AnimatedSection = React.forwardRef(function AnimatedSection({ id, children
       ref={combinedRef}
       component="section"
       sx={{
+        position: "relative",
+        zIndex: 1,
         scrollMarginTop: 88,
         py: { xs: 7, md: 10 },
-        bgcolor: alternateBg ? "background.paper" : "background.default",
+        bgcolor: alternateBg
+          ? alpha(theme.palette.background.paper, theme.palette.mode === "dark" ? 0.55 : 0.65)
+          : "transparent",
+        backdropFilter: alternateBg ? "blur(8px)" : "none",
         opacity: inView ? 1 : 0,
-        transform: inView ? "none" : "translateY(28px)",
-        transition: "opacity 0.6s ease-out, transform 0.6s ease-out",
+        transform: inView
+          ? "perspective(1200px) rotateX(0deg) translate3d(0, 0, 0)"
+          : "perspective(1200px) rotateX(10deg) translate3d(0, 42px, -40px)",
+        transition: "opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1)",
       }}
     >
       <Container maxWidth="lg">{children}</Container>
@@ -237,7 +248,8 @@ const AnimatedSection = React.forwardRef(function AnimatedSection({ id, children
 });
 
 export default function App() {
-  const [mode, setMode] = useState("light");
+  const [mode, setMode] = useState("dark");
+  const [enable3DScene, setEnable3DScene] = useState(true);
   const theme = useMemo(() => getTheme(mode), [mode]);
 
   const toggleColorMode = () => {
@@ -264,9 +276,23 @@ export default function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <Box sx={{ bgcolor: "background.default", minHeight: "100vh", overflowX: "hidden" }}>
-        <Header onNav={handleScroll} onToggleColorMode={toggleColorMode} currentMode={mode} />
-        <main>
+      <Box
+        className={mode === "dark" ? "dev-theme-bg-dark" : "dev-theme-bg-light"}
+        sx={{
+          position: "relative",
+          minHeight: "100vh",
+          overflowX: "hidden",
+        }}
+      >
+        {enable3DScene && <ThreeBackground mode={mode} />}
+        <Header
+          onNav={handleScroll}
+          onToggleColorMode={toggleColorMode}
+          currentMode={mode}
+          enable3DScene={enable3DScene}
+          onToggle3D={() => setEnable3DScene((v) => !v)}
+        />
+        <Box component="main" sx={{ position: "relative", zIndex: 1 }}>
           <Box id="hero" ref={refs.hero} sx={{ scrollMarginTop: 88 }}>
             <Container maxWidth="lg">
               <Hero onNav={handleScroll} />
@@ -290,14 +316,14 @@ export default function App() {
           <AnimatedSection ref={refs.contact} id="contact" alternateBg>
             <Contact />
           </AnimatedSection>
-        </main>
+        </Box>
         <Footer />
       </Box>
     </ThemeProvider>
   );
 }
 
-function Header({ onNav, onToggleColorMode, currentMode }) {
+function Header({ onNav, onToggleColorMode, currentMode, enable3DScene, onToggle3D }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const handleDrawerToggle = () => setMobileOpen((open) => !open);
 
@@ -325,11 +351,12 @@ function Header({ onNav, onToggleColorMode, currentMode }) {
         position="sticky"
         elevation={0}
         sx={{
-          backdropFilter: "saturate(180%) blur(10px)",
-          bgcolor: currentMode === "light" ? "rgba(255,255,255,0.88)" : "rgba(17, 24, 39, 0.88)",
+          backdropFilter: "saturate(180%) blur(14px)",
+          bgcolor: currentMode === "light" ? "rgba(255,255,255,0.78)" : "rgba(7, 13, 25, 0.78)",
           color: "text.primary",
           borderBottom: 1,
           borderColor: "divider",
+          zIndex: 10,
         }}
       >
         <Container maxWidth="lg">
@@ -358,6 +385,7 @@ function Header({ onNav, onToggleColorMode, currentMode }) {
                   backgroundSize: "230%",
                   backgroundPosition: "center 10%",
                   bgcolor: "action.hover",
+                  boxShadow: "0 0 16px rgba(56, 189, 248, 0.45)",
                 }}
               />
               <Typography variant="h6" noWrap sx={{ fontWeight: 800, display: { xs: "none", sm: "block" } }}>
@@ -372,9 +400,20 @@ function Header({ onNav, onToggleColorMode, currentMode }) {
                 </Button>
               ))}
             </Box>
-            <IconButton onClick={onToggleColorMode} color="inherit" aria-label="Toggle color mode">
-              {currentMode === "dark" ? <Brightness7Icon /> : <Brightness4Icon />}
-            </IconButton>
+            <Tooltip title={enable3DScene ? "Toggle 3D WebGL background (On)" : "Toggle 3D WebGL background (Off)"}>
+              <IconButton
+                onClick={onToggle3D}
+                color={enable3DScene ? "primary" : "inherit"}
+                aria-label="Toggle 3D background"
+              >
+                <ViewInArIcon />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="Toggle light/dark mode">
+              <IconButton onClick={onToggleColorMode} color="inherit" aria-label="Toggle color mode">
+                {currentMode === "dark" ? <Brightness7Icon /> : <Brightness4Icon />}
+              </IconButton>
+            </Tooltip>
             <IconButton
               color="inherit"
               aria-label="Open menu"
@@ -406,32 +445,97 @@ function Header({ onNav, onToggleColorMode, currentMode }) {
 function Hero({ onNav }) {
   const theme = useTheme();
   const highlights = [
-    { value: "3+ yrs", label: "Enterprise web and mobile" },
-    { value: "40+", label: "REST APIs integrated" },
-    { value: "SSO", label: "MSAL, OAuth 2, biometrics" },
+    { value: "3+ yrs", label: "Enterprise web and mobile", code: "const exp = '3+ yrs';" },
+    { value: "40+", label: "REST APIs integrated", code: "await api.connect(40);" },
+    { value: "SSO", label: "MSAL, OAuth 2, biometrics", code: "auth.verify('MSAL');" },
   ];
 
   return (
     <Box
       sx={{
         borderRadius: "28px",
-        p: { xs: 2.5, md: 5 },
+        overflow: "hidden",
         mt: { xs: 3, md: 5 },
         mb: { xs: 2, md: 4 },
-        background: `linear-gradient(145deg, ${alpha(theme.palette.primary.main, 0.14)}, ${alpha(theme.palette.secondary.main, 0.08)} 55%, ${alpha(theme.palette.background.paper, 0.4)})`,
+        backdropFilter: "blur(16px)",
+        background: `linear-gradient(145deg, ${alpha(theme.palette.background.paper, 0.8)}, ${alpha(
+          theme.palette.primary.main,
+          0.1
+        )} 60%, ${alpha(theme.palette.secondary.main, 0.12)})`,
         border: 1,
-        borderColor: alpha(theme.palette.primary.main, 0.16),
+        borderColor: alpha(theme.palette.primary.main, 0.3),
+        boxShadow: `0 28px 65px -15px ${alpha(theme.palette.common.black, 0.5)}`,
       }}
     >
+      {/* IDE Window Top Bar */}
+      <Stack
+        direction="row"
+        alignItems="center"
+        justifyContent="space-between"
+        sx={{
+          px: { xs: 2, md: 3.5 },
+          py: 1.25,
+          bgcolor: alpha(theme.palette.common.black, theme.palette.mode === "dark" ? 0.38 : 0.06),
+          borderBottom: 1,
+          borderColor: alpha(theme.palette.primary.main, 0.18),
+        }}
+      >
+        <Stack direction="row" spacing={1} alignItems="center">
+          <Box sx={{ width: 12, height: 12, borderRadius: "50%", bgcolor: "#ef4444" }} />
+          <Box sx={{ width: 12, height: 12, borderRadius: "50%", bgcolor: "#f59e0b" }} />
+          <Box sx={{ width: 12, height: 12, borderRadius: "50%", bgcolor: "#22c55e" }} />
+          <Typography
+            variant="caption"
+            className="code-font"
+            sx={{ ml: 1.5, color: "text.secondary", fontWeight: 600 }}
+          >
+            ~/praveen-patil/portfolio/src/Developer.tsx
+          </Typography>
+        </Stack>
+        <Typography
+          variant="caption"
+          className="code-font"
+          sx={{
+            color: "primary.main",
+            fontWeight: 700,
+            display: { xs: "none", sm: "block" },
+          }}
+        >
+          TSX · React 19 · Three.js 3D
+        </Typography>
+      </Stack>
+
+      <Box sx={{ p: { xs: 2.5, md: 5 } }}>
       <Grid container spacing={4} alignItems="center">
         <Grid size={{ xs: 12, md: 7 }}>
-          <Typography variant="overline" sx={{ letterSpacing: 1.6, color: "primary.main", fontWeight: 700 }}>
-            React.js & React Native Developer
-          </Typography>
-          <Typography variant="h2" sx={{ mt: 1, fontSize: { xs: "2.1rem", md: "3.1rem" }, lineHeight: 1.15 }}>
+          <Chip
+            icon={<CodeIcon fontSize="small" />}
+            label="<Developer role='React.js & React Native' />"
+            color="primary"
+            variant="outlined"
+            className="code-font"
+            sx={{
+              fontWeight: 700,
+              letterSpacing: 0.2,
+              backdropFilter: "blur(8px)",
+              bgcolor: alpha(theme.palette.primary.main, 0.08),
+            }}
+          />
+          <Typography
+            variant="h2"
+            sx={{
+              mt: 2,
+              fontSize: { xs: "2.1rem", md: "3.15rem" },
+              lineHeight: 1.14,
+              textShadow:
+                theme.palette.mode === "dark"
+                  ? "0 8px 30px rgba(56, 189, 248, 0.22)"
+                  : "0 4px 16px rgba(26, 115, 232, 0.12)",
+            }}
+          >
             Enterprise web and mobile apps, built to stay fast and secure.
           </Typography>
-          <Typography sx={{ mt: 2.5, fontSize: "1.05rem", color: "text.secondary", maxWidth: 640 }}>
+          <Typography sx={{ mt: 2.5, fontSize: "1.06rem", color: "text.secondary", maxWidth: 640 }}>
             I design reusable interfaces, connect REST APIs, and ship Microsoft sign-in for financial and internal
             products. Based in Bengaluru, working with React.js, React Native, and TypeScript.
           </Typography>
@@ -446,7 +550,18 @@ function Hero({ onNav }) {
             </Stack>
           </Stack>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ mt: 3.5 }}>
-            <Button variant="contained" size="large" onClick={() => onNav("projects")} endIcon={<OpenInNewIcon />}>
+            <Button
+              variant="contained"
+              size="large"
+              onClick={() => onNav("projects")}
+              endIcon={<OpenInNewIcon />}
+              sx={{
+                boxShadow: `0 10px 24px ${alpha(theme.palette.primary.main, 0.4)}`,
+                "&:hover": {
+                  transform: "translateY(-2px)",
+                },
+              }}
+            >
               View projects
             </Button>
             <Button
@@ -456,28 +571,101 @@ function Hero({ onNav }) {
               href={ResumeFile}
               download="Praveen-Kumar-Patil-Resume.docx"
               startIcon={<DownloadIcon />}
+              sx={{ backdropFilter: "blur(8px)" }}
             >
               Download resume
             </Button>
           </Stack>
         </Grid>
-        <Grid size={{ xs: 12, md: 5 }} sx={{ textAlign: "center" }}>
-          <Box
-            component="img"
-            src={ProfilePhoto}
-            alt="Praveen Kumar Patil"
+
+        {/* 3D Tilt Profile Photo Hologram Card */}
+        <Grid size={{ xs: 12, md: 5 }} sx={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+          <Tilt3DCard
+            maxTilt={14}
+            scale={1.03}
+            glareOpacity={0.28}
             sx={{
-              width: { xs: 220, md: 280 },
-              height: { xs: 290, md: 360 },
-              objectFit: "cover",
-              objectPosition: "center 18%",
               borderRadius: "28px",
-              border: "4px solid",
-              borderColor: "background.paper",
-              boxShadow: `0 16px 40px ${alpha(theme.palette.primary.main, 0.28)}`,
+              p: 1.5,
+              background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.35)}, ${alpha(
+                theme.palette.secondary.main,
+                0.15
+              )})`,
+              border: `1px solid ${alpha(theme.palette.primary.main, 0.4)}`,
+              boxShadow: `0 26px 55px ${alpha(theme.palette.primary.main, 0.26)}`,
             }}
-          />
-          <Stack direction="row" spacing={1} justifyContent="center" sx={{ mt: 2 }}>
+          >
+            {/* Floating 3D top-left badge */}
+            <Paper
+              elevation={6}
+              className="float-badge-3d"
+              sx={{
+                position: "absolute",
+                top: 18,
+                left: -18,
+                px: 1.5,
+                py: 0.75,
+                borderRadius: "14px",
+                bgcolor: alpha(theme.palette.background.paper, 0.92),
+                backdropFilter: "blur(10px)",
+                border: `1px solid ${alpha(theme.palette.primary.main, 0.4)}`,
+                zIndex: 4,
+                display: { xs: "none", sm: "flex" },
+                alignItems: "center",
+                gap: 0.75,
+              }}
+            >
+              <CodeIcon color="primary" fontSize="small" />
+              <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                React & React Native
+              </Typography>
+            </Paper>
+
+            {/* Floating 3D bottom-right badge */}
+            <Paper
+              elevation={6}
+              className="float-badge-3d-alt"
+              sx={{
+                position: "absolute",
+                bottom: 22,
+                right: -18,
+                px: 1.5,
+                py: 0.75,
+                borderRadius: "14px",
+                bgcolor: alpha(theme.palette.background.paper, 0.92),
+                backdropFilter: "blur(10px)",
+                border: `1px solid ${alpha(theme.palette.secondary.main, 0.45)}`,
+                zIndex: 4,
+                display: { xs: "none", sm: "flex" },
+                alignItems: "center",
+                gap: 0.75,
+              }}
+            >
+              <SecurityIcon color="secondary" fontSize="small" />
+              <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                MSAL · OAuth 2 · SSO
+              </Typography>
+            </Paper>
+
+            <Box
+              component="img"
+              src={ProfilePhoto}
+              alt="Praveen Kumar Patil"
+              className="pop-3d-sm"
+              sx={{
+                display: "block",
+                width: { xs: 220, md: 270 },
+                height: { xs: 290, md: 350 },
+                objectFit: "cover",
+                objectPosition: "center 18%",
+                borderRadius: "22px",
+                border: "3px solid",
+                borderColor: alpha(theme.palette.background.paper, 0.85),
+              }}
+            />
+          </Tilt3DCard>
+
+          <Stack direction="row" spacing={1} justifyContent="center" sx={{ mt: 2.5 }}>
             <IconButton component="a" href={LINKEDIN} target="_blank" rel="noreferrer" aria-label="LinkedIn" color="inherit">
               <LinkedInIcon />
             </IconButton>
@@ -493,20 +681,41 @@ function Hero({ onNav }) {
           </Stack>
         </Grid>
       </Grid>
-      <Grid container spacing={2} sx={{ mt: { xs: 1, md: 2 } }}>
+
+      <Grid container spacing={2} sx={{ mt: { xs: 2, md: 3 } }}>
         {highlights.map((item) => (
           <Grid size={{ xs: 12, sm: 4 }} key={item.label}>
-            <Paper elevation={0} sx={{ p: 2, bgcolor: alpha(theme.palette.background.paper, 0.8), height: "100%" }}>
-              <Typography variant="h5" color="primary.main">
-                {item.value}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {item.label}
-              </Typography>
-            </Paper>
+            <Tilt3DCard maxTilt={10} scale={1.03} sx={{ height: "100%", borderRadius: "20px" }}>
+              <Paper
+                elevation={0}
+                sx={{
+                  p: 2.25,
+                  bgcolor: alpha(theme.palette.background.paper, 0.72),
+                  backdropFilter: "blur(12px)",
+                  border: `1px solid ${alpha(theme.palette.primary.main, 0.22)}`,
+                  height: "100%",
+                  transformStyle: "preserve-3d",
+                }}
+              >
+                <Typography variant="h5" color="primary.main" className="pop-3d-md">
+                  {item.value}
+                </Typography>
+                <Typography variant="body2" color="text.secondary" className="pop-3d-sm" sx={{ mt: 0.5 }}>
+                  {item.label}
+                </Typography>
+                <Typography
+                  variant="caption"
+                  className="code-font pop-3d-sm"
+                  sx={{ display: "block", mt: 1, color: "primary.main", opacity: 0.8 }}
+                >
+                  {item.code}
+                </Typography>
+              </Paper>
+            </Tilt3DCard>
           </Grid>
         ))}
       </Grid>
+      </Box>
     </Box>
   );
 }
@@ -517,41 +726,68 @@ function About() {
   return (
     <>
       <SectionHeading icon={<EmojiEventsIcon />} title="About" subtitle="React.js and React Native for enterprise products" />
-      <Grid container spacing={4}>
+      <Grid container spacing={4} alignItems="stretch">
         <Grid size={{ xs: 12, md: 7 }}>
-          <Typography sx={{ fontSize: "1.08rem", color: "text.secondary", lineHeight: 1.75 }}>
-            React.js and React Native developer with 3+ years of experience building enterprise web and mobile
-            applications. I work with TypeScript, JavaScript, Redux Toolkit, Material UI, REST APIs, MSAL, OAuth 2,
-            and Azure DevOps. Most of my time goes into reusable components, API integration, secure authentication,
-            and shipping software that holds up in Agile teams.
-          </Typography>
-          <Button
-            component="a"
-            href={ResumeFile}
-            download="Praveen-Kumar-Patil-Resume.docx"
-            variant="contained"
-            size="large"
-            startIcon={<DownloadIcon />}
-            sx={{ mt: 3 }}
-          >
-            Download resume
-          </Button>
+          <Tilt3DCard maxTilt={6} scale={1.01} sx={{ height: "100%", borderRadius: "22px" }}>
+            <Paper
+              variant="outlined"
+              sx={{
+                p: { xs: 2.5, md: 3.5 },
+                height: "100%",
+                bgcolor: alpha(theme.palette.background.paper, 0.75),
+                backdropFilter: "blur(14px)",
+                borderColor: alpha(theme.palette.primary.main, 0.2),
+                transformStyle: "preserve-3d",
+              }}
+            >
+              <Typography className="pop-3d-sm" sx={{ fontSize: "1.08rem", color: "text.secondary", lineHeight: 1.75 }}>
+                React.js and React Native developer with 3+ years of experience building enterprise web and mobile
+                applications. I work with TypeScript, JavaScript, Redux Toolkit, Material UI, REST APIs, MSAL, OAuth 2,
+                and Azure DevOps. Most of my time goes into reusable components, API integration, secure authentication,
+                and shipping software that holds up in Agile teams.
+              </Typography>
+              <Box className="pop-3d-md" sx={{ mt: 3 }}>
+                <Button
+                  component="a"
+                  href={ResumeFile}
+                  download="Praveen-Kumar-Patil-Resume.docx"
+                  variant="contained"
+                  size="large"
+                  startIcon={<DownloadIcon />}
+                >
+                  Download resume
+                </Button>
+              </Box>
+            </Paper>
+          </Tilt3DCard>
         </Grid>
         <Grid size={{ xs: 12, md: 5 }}>
-          <Paper variant="outlined" sx={{ p: { xs: 2.5, md: 3 }, height: "100%" }}>
-            <Typography variant="h6" sx={{ mb: 2 }}>
-              Strengths
-            </Typography>
-            <Stack spacing={1.5}>
-              {STRENGTHS.map((item) => (
-                <Stack key={item} direction="row" spacing={1.5} alignItems="flex-start">
-                  <CheckCircleOutlineIcon sx={{ color: "primary.main", mt: "2px" }} fontSize="small" />
-                  <Typography color="text.secondary">{item}</Typography>
-                </Stack>
-              ))}
-            </Stack>
-            <Box sx={{ mt: 2, height: 4, borderRadius: 4, bgcolor: alpha(theme.palette.primary.main, 0.15) }} />
-          </Paper>
+          <Tilt3DCard maxTilt={9} scale={1.02} sx={{ height: "100%", borderRadius: "22px" }}>
+            <Paper
+              variant="outlined"
+              sx={{
+                p: { xs: 2.5, md: 3.5 },
+                height: "100%",
+                bgcolor: alpha(theme.palette.background.paper, 0.78),
+                backdropFilter: "blur(14px)",
+                borderColor: alpha(theme.palette.primary.main, 0.24),
+                transformStyle: "preserve-3d",
+              }}
+            >
+              <Typography variant="h6" className="pop-3d-md" sx={{ mb: 2 }}>
+                Strengths
+              </Typography>
+              <Stack spacing={1.5} className="pop-3d-sm">
+                {STRENGTHS.map((item) => (
+                  <Stack key={item} direction="row" spacing={1.5} alignItems="flex-start">
+                    <CheckCircleOutlineIcon sx={{ color: "primary.main", mt: "2px" }} fontSize="small" />
+                    <Typography color="text.secondary">{item}</Typography>
+                  </Stack>
+                ))}
+              </Stack>
+              <Box sx={{ mt: 2.5, height: 4, borderRadius: 4, bgcolor: alpha(theme.palette.primary.main, 0.25) }} />
+            </Paper>
+          </Tilt3DCard>
         </Grid>
       </Grid>
     </>
@@ -560,31 +796,58 @@ function About() {
 
 function Skills() {
   const theme = useTheme();
-  const iconColor = theme.palette.mode === "dark" ? "secondary" : "primary";
+  const iconColor = theme.palette.mode === "dark" ? "primary" : "primary";
 
   return (
     <>
-      <SectionHeading icon={<CodeIcon />} title="Skills" subtitle="What I use to design, integrate, and ship" />
+      <SectionHeading icon={<CodeIcon />} title="Skills" subtitle="Hover any card to inspect in 3D space" />
       <Grid container spacing={2.5}>
         {SKILL_GROUPS.map((group) => {
           const Icon = group.icon;
           return (
             <Grid key={group.title} size={{ xs: 12, sm: 6, md: 4 }}>
-              <Card variant="outlined" sx={{ height: "100%", "&:hover": { transform: "translateY(-4px)", boxShadow: 4 } }}>
-                <CardContent>
-                  <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 2 }}>
-                    <Avatar sx={{ bgcolor: alpha(theme.palette[iconColor].main, 0.12), color: `${iconColor}.main` }}>
-                      <Icon fontSize="small" />
-                    </Avatar>
-                    <Typography variant="h6">{group.title}</Typography>
-                  </Stack>
-                  <Stack direction="row" flexWrap="wrap" gap={1}>
-                    {group.items.map((skill) => (
-                      <Chip key={skill} label={skill} size="small" variant="outlined" />
-                    ))}
-                  </Stack>
-                </CardContent>
-              </Card>
+              <Tilt3DCard maxTilt={12} scale={1.03} sx={{ height: "100%", borderRadius: "22px" }}>
+                <Card
+                  variant="outlined"
+                  sx={{
+                    height: "100%",
+                    bgcolor: alpha(theme.palette.background.paper, 0.78),
+                    backdropFilter: "blur(14px)",
+                    borderColor: alpha(theme.palette.primary.main, 0.22),
+                    boxShadow: `0 14px 34px -10px ${alpha(theme.palette.common.black, 0.3)}`,
+                    transformStyle: "preserve-3d",
+                  }}
+                >
+                  <CardContent sx={{ p: 3, transformStyle: "preserve-3d" }}>
+                    <Stack direction="row" spacing={1.5} alignItems="center" className="pop-3d-md" sx={{ mb: 2 }}>
+                      <Avatar
+                        sx={{
+                          bgcolor: alpha(theme.palette[iconColor].main, 0.16),
+                          color: `${iconColor}.main`,
+                          boxShadow: `0 6px 16px ${alpha(theme.palette[iconColor].main, 0.28)}`,
+                        }}
+                      >
+                        <Icon fontSize="small" />
+                      </Avatar>
+                      <Typography variant="h6">{group.title}</Typography>
+                    </Stack>
+                    <Stack direction="row" flexWrap="wrap" gap={1} className="pop-3d-sm">
+                      {group.items.map((skill) => (
+                        <Chip
+                          key={skill}
+                          label={skill}
+                          size="small"
+                          variant="outlined"
+                          sx={{
+                            borderColor: alpha(theme.palette.primary.main, 0.35),
+                            bgcolor: alpha(theme.palette.primary.main, 0.06),
+                          }}
+                        />
+                      ))}
+                    </Stack>
+                  </CardContent>
+                </Card>
+              </Tilt3DCard>
             </Grid>
           );
         })}
@@ -594,96 +857,201 @@ function Skills() {
 }
 
 function Experience() {
+  const theme = useTheme();
   return (
     <>
       <SectionHeading icon={<WorkOutlineIcon />} title="Experience" subtitle="Revaan IT Solution · July 2023 to present" />
-      <Paper elevation={2} sx={{ p: { xs: 2.5, md: 4 } }}>
-        <Stack
-          direction={{ xs: "column", sm: "row" }}
-          spacing={2}
-          justifyContent="space-between"
-          alignItems={{ xs: "flex-start", sm: "center" }}
+      <Tilt3DCard maxTilt={6} scale={1.01} sx={{ borderRadius: "24px" }}>
+        <Paper
+          elevation={2}
+          sx={{
+            p: { xs: 2.5, md: 4 },
+            bgcolor: alpha(theme.palette.background.paper, 0.78),
+            backdropFilter: "blur(14px)",
+            border: `1px solid ${alpha(theme.palette.primary.main, 0.24)}`,
+            transformStyle: "preserve-3d",
+          }}
         >
-          <Box>
-            <Typography variant="h5">React.js & React Native Developer</Typography>
-            <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-              Revaan IT Solution
-            </Typography>
-          </Box>
-          <Chip label="Jul 2023 – Present" color="primary" variant="outlined" />
-        </Stack>
-        <Typography sx={{ mt: 2, color: "text.secondary", maxWidth: 760 }}>
-          I build and maintain client-facing financial software and internal tools. The work covers UI implementation,
-          API integration, authentication, and performance on both web and mobile.
-        </Typography>
-        <Grid container spacing={1.5} sx={{ mt: 1 }}>
-          {EXPERIENCE_POINTS.map((point) => (
-            <Grid size={{ xs: 12, md: 6 }} key={point}>
-              <Stack direction="row" spacing={1.25} alignItems="flex-start">
-                <CheckCircleOutlineIcon color="primary" fontSize="small" sx={{ mt: "3px" }} />
-                <Typography color="text.secondary">{point}</Typography>
-              </Stack>
-            </Grid>
-          ))}
-        </Grid>
-      </Paper>
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            spacing={2}
+            justifyContent="space-between"
+            alignItems={{ xs: "flex-start", sm: "center" }}
+            className="pop-3d-md"
+          >
+            <Box>
+              <Typography variant="h5">React.js & React Native Developer</Typography>
+              <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+                Revaan IT Solution
+              </Typography>
+            </Box>
+            <Chip label="Jul 2023 – Present" color="primary" variant="outlined" />
+          </Stack>
+          <Typography className="pop-3d-sm" sx={{ mt: 2, color: "text.secondary", maxWidth: 760 }}>
+            I build and maintain client-facing financial software and internal tools. The work covers UI implementation,
+            API integration, authentication, and performance on both web and mobile.
+          </Typography>
+          <Grid container spacing={1.5} className="pop-3d-sm" sx={{ mt: 1.5 }}>
+            {EXPERIENCE_POINTS.map((point) => (
+              <Grid size={{ xs: 12, md: 6 }} key={point}>
+                <Stack direction="row" spacing={1.25} alignItems="flex-start">
+                  <CheckCircleOutlineIcon color="primary" fontSize="small" sx={{ mt: "3px" }} />
+                  <Typography color="text.secondary">{point}</Typography>
+                </Stack>
+              </Grid>
+            ))}
+          </Grid>
+        </Paper>
+      </Tilt3DCard>
     </>
   );
 }
 
 function Projects() {
+  const theme = useTheme();
   return (
     <>
       <SectionHeading icon={<BuildIcon />} title="Projects" subtitle="Products I have designed and shipped" />
       <Stack spacing={3}>
         {PROJECTS.map((project) => (
-          <Card key={project.title} elevation={2} sx={{ "&:hover": { transform: "translateY(-3px)", boxShadow: 6 } }}>
-            <CardContent sx={{ p: { xs: 2.5, md: 3.5 } }}>
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={1} justifyContent="space-between" alignItems={{ sm: "center" }}>
-                <Typography variant="h5">{project.title}</Typography>
-                <Chip label={project.tag} size="small" color="primary" variant="outlined" sx={{ alignSelf: "flex-start" }} />
-              </Stack>
-              <Typography sx={{ color: "text.secondary", mt: 1.5, mb: 2 }}>{project.desc}</Typography>
-              <Stack component="ul" sx={{ pl: 2.25, m: 0, gap: 1, color: "text.secondary" }}>
-                {project.bullets.map((bullet) => (
-                  <Typography component="li" key={bullet}>
-                    {bullet}
-                  </Typography>
-                ))}
-              </Stack>
-              <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mt: 2.5 }}>
-                {project.techStack.map((tech) => (
-                  <Chip key={tech} label={tech} size="small" />
-                ))}
-              </Stack>
-            </CardContent>
-          </Card>
+          <Tilt3DCard key={project.title} maxTilt={7} scale={1.015} sx={{ borderRadius: "24px" }}>
+            <Card
+              elevation={2}
+              sx={{
+                bgcolor: alpha(theme.palette.background.paper, 0.8),
+                backdropFilter: "blur(16px)",
+                border: `1px solid ${alpha(theme.palette.primary.main, 0.24)}`,
+                boxShadow: `0 20px 45px -15px ${alpha(theme.palette.common.black, 0.35)}`,
+                transformStyle: "preserve-3d",
+              }}
+            >
+              <CardContent sx={{ p: { xs: 2.5, md: 3.5 }, transformStyle: "preserve-3d" }}>
+                <Stack
+                  direction={{ xs: "column", sm: "row" }}
+                  spacing={1}
+                  justifyContent="space-between"
+                  alignItems={{ sm: "center" }}
+                  className="pop-3d-md"
+                >
+                  <Typography variant="h5">{project.title}</Typography>
+                  <Chip label={project.tag} size="small" color="primary" variant="outlined" sx={{ alignSelf: "flex-start" }} />
+                </Stack>
+                <Typography className="pop-3d-sm" sx={{ color: "text.secondary", mt: 1.5, mb: 2 }}>
+                  {project.desc}
+                </Typography>
+                <Stack component="ul" className="pop-3d-sm" sx={{ pl: 2.25, m: 0, gap: 1, color: "text.secondary" }}>
+                  {project.bullets.map((bullet) => (
+                    <Typography component="li" key={bullet}>
+                      {bullet}
+                    </Typography>
+                  ))}
+                </Stack>
+                <Stack direction="row" flexWrap="wrap" gap={1} className="pop-3d-md" sx={{ mt: 2.5 }}>
+                  {project.techStack.map((tech) => (
+                    <Chip
+                      key={tech}
+                      label={tech}
+                      size="small"
+                      sx={{
+                        bgcolor: alpha(theme.palette.primary.main, 0.14),
+                        color: "primary.main",
+                        fontWeight: 600,
+                      }}
+                    />
+                  ))}
+                </Stack>
+              </CardContent>
+            </Card>
+          </Tilt3DCard>
         ))}
       </Stack>
     </>
   );
 }
 
+const EDUCATION_ITEMS = [
+  {
+    degree: "Bachelor of Engineering, Civil Engineering",
+    level: "B.E. / Graduation",
+    institution: "KSRM College of Engineering, Kadapa, Andhra Pradesh",
+    period: "2018 – 2022",
+  },
+  {
+    degree: "Intermediate (MPC / HSC)",
+    level: "Class XII / Intermediate",
+    institution: "Narayana Junior College, Guntakal, Andhra Pradesh",
+    period: "2016 – 2018",
+  },
+  {
+    degree: "Secondary School Certificate (10th / SSC)",
+    level: "Class X / SSC",
+    institution: "Sri Sad Guru Jyothi E.M School, Konakondla, Andhra Pradesh",
+    period: "2016",
+  },
+];
+
 function Education() {
+  const theme = useTheme();
   return (
     <>
       <SectionHeading icon={<SchoolIcon />} title="Education" subtitle="Academic background" />
-      <Paper elevation={2} sx={{ p: { xs: 2.5, md: 4 }, maxWidth: 720 }}>
-        <Stack direction="row" spacing={2} alignItems="flex-start">
-          <Avatar sx={{ bgcolor: "primary.main" }}>
-            <SchoolIcon />
-          </Avatar>
-          <Box>
-            <Typography variant="h5">Bachelor of Engineering, Civil Engineering</Typography>
-            <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-              KSRM College of Engineering, Kadapa, Andhra Pradesh
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              2018 – 2022
-            </Typography>
-          </Box>
-        </Stack>
-      </Paper>
+      <Grid container spacing={2.5}>
+        {EDUCATION_ITEMS.map((edu) => (
+          <Grid key={edu.degree} size={{ xs: 12, md: 4 }}>
+            <Tilt3DCard maxTilt={10} scale={1.025} sx={{ height: "100%", borderRadius: "24px" }}>
+              <Paper
+                elevation={2}
+                sx={{
+                  p: { xs: 2.5, md: 3.25 },
+                  height: "100%",
+                  bgcolor: alpha(theme.palette.background.paper, 0.78),
+                  backdropFilter: "blur(14px)",
+                  border: `1px solid ${alpha(theme.palette.primary.main, 0.24)}`,
+                  transformStyle: "preserve-3d",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                }}
+              >
+                <Box className="pop-3d-md">
+                  <Stack direction="row" spacing={1.5} alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
+                    <Avatar
+                      sx={{
+                        bgcolor: alpha(theme.palette.primary.main, 0.16),
+                        color: "primary.main",
+                        boxShadow: `0 8px 20px ${alpha(theme.palette.primary.main, 0.28)}`,
+                      }}
+                    >
+                      <SchoolIcon fontSize="small" />
+                    </Avatar>
+                    <Chip
+                      label={edu.period}
+                      size="small"
+                      color="primary"
+                      variant="outlined"
+                      className="code-font"
+                      sx={{ fontWeight: 700 }}
+                    />
+                  </Stack>
+                  <Typography
+                    variant="caption"
+                    className="code-font"
+                    sx={{ color: "primary.main", fontWeight: 700, display: "block", mb: 0.5 }}
+                  >
+                    {edu.level}
+                  </Typography>
+                  <Typography variant="h6" sx={{ lineHeight: 1.3 }}>
+                    {edu.degree}
+                  </Typography>
+                </Box>
+                <Typography color="text.secondary" className="pop-3d-sm" sx={{ mt: 2, fontSize: "0.95rem" }}>
+                  {edu.institution}
+                </Typography>
+              </Paper>
+            </Tilt3DCard>
+          </Grid>
+        ))}
+      </Grid>
     </>
   );
 }
@@ -700,54 +1068,72 @@ function Contact() {
   return (
     <>
       <SectionHeading icon={<EmailIcon />} title="Contact" subtitle="Open to React.js and React Native roles" />
-      <Paper
-        elevation={2}
-        sx={{
-          p: { xs: 3, md: 5 },
-          background: `linear-gradient(160deg, ${alpha(theme.palette.primary.main, 0.08)}, transparent 60%)`,
-        }}
-      >
-        <Grid container spacing={4} alignItems="center">
-          <Grid size={{ xs: 12, md: 6 }}>
-            <Typography variant="h4" sx={{ fontWeight: 800, mb: 1 }}>
-              Let&apos;s build something together
-            </Typography>
-            <Typography sx={{ color: "text.secondary", mb: 2 }}>
-              I&apos;m based in Bengaluru and happy to talk about frontend engineering, React Native, and product UI.
-              Email, phone, and LinkedIn all reach me.
-            </Typography>
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ color: "text.secondary" }}>
-              <LocationOnIcon fontSize="small" color="primary" />
-              <Typography>Bengaluru, Karnataka</Typography>
-            </Stack>
+      <Tilt3DCard maxTilt={6} scale={1.01} sx={{ borderRadius: "26px" }}>
+        <Paper
+          elevation={2}
+          sx={{
+            p: { xs: 3, md: 5 },
+            backdropFilter: "blur(16px)",
+            background: `linear-gradient(160deg, ${alpha(theme.palette.background.paper, 0.85)}, ${alpha(
+              theme.palette.primary.main,
+              0.12
+            )} 80%)`,
+            border: `1px solid ${alpha(theme.palette.primary.main, 0.26)}`,
+            transformStyle: "preserve-3d",
+          }}
+        >
+          <Grid container spacing={4} alignItems="center">
+            <Grid size={{ xs: 12, md: 6 }} className="pop-3d-md">
+              <Typography variant="h4" sx={{ fontWeight: 800, mb: 1 }}>
+                Let&apos;s build something together
+              </Typography>
+              <Typography sx={{ color: "text.secondary", mb: 2 }}>
+                I&apos;m based in Bengaluru and happy to talk about frontend engineering, React Native, and product UI.
+                Email, phone, and LinkedIn all reach me.
+              </Typography>
+              <Stack direction="row" spacing={1} alignItems="center" sx={{ color: "text.secondary" }}>
+                <LocationOnIcon fontSize="small" color="primary" />
+                <Typography>Bengaluru, Karnataka</Typography>
+              </Stack>
+            </Grid>
+            <Grid size={{ xs: 12, md: 6 }} className="pop-3d-sm">
+              <Stack spacing={1.5}>
+                {actions.map((action) => (
+                  <Button
+                    key={action.label}
+                    variant={action.variant}
+                    size="large"
+                    startIcon={action.icon}
+                    href={action.href}
+                    target={action.external ? "_blank" : undefined}
+                    rel={action.external ? "noreferrer" : undefined}
+                    sx={{ justifyContent: "flex-start", py: 1.25 }}
+                  >
+                    {action.label}
+                  </Button>
+                ))}
+              </Stack>
+            </Grid>
           </Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <Stack spacing={1.5}>
-              {actions.map((action) => (
-                <Button
-                  key={action.label}
-                  variant={action.variant}
-                  size="large"
-                  startIcon={action.icon}
-                  href={action.href}
-                  target={action.external ? "_blank" : undefined}
-                  rel={action.external ? "noreferrer" : undefined}
-                  sx={{ justifyContent: "flex-start", py: 1.25 }}
-                >
-                  {action.label}
-                </Button>
-              ))}
-            </Stack>
-          </Grid>
-        </Grid>
-      </Paper>
+        </Paper>
+      </Tilt3DCard>
     </>
   );
 }
 
 function Footer() {
+  const theme = useTheme();
   return (
-    <Box component="footer" sx={{ py: 4, bgcolor: "background.paper" }}>
+    <Box
+      component="footer"
+      sx={{
+        position: "relative",
+        zIndex: 1,
+        py: 4,
+        bgcolor: alpha(theme.palette.background.paper, 0.8),
+        backdropFilter: "blur(12px)",
+      }}
+    >
       <Container maxWidth="lg">
         <Divider sx={{ mb: 3 }} />
         <Stack direction={{ xs: "column", sm: "row" }} alignItems="center" justifyContent="space-between" spacing={2}>
@@ -775,13 +1161,14 @@ function SectionHeading({ icon, title, subtitle }) {
   const theme = useTheme();
   return (
     <Box sx={{ mb: 4 }}>
-      <Stack direction="row" spacing={1.25} alignItems="center">
+      <Stack direction="row" spacing={1.25} alignItems="center" flexWrap="wrap">
         <Avatar
           sx={{
-            bgcolor: alpha(theme.palette.primary.main, 0.12),
+            bgcolor: alpha(theme.palette.primary.main, 0.14),
             color: "primary.main",
-            width: 40,
-            height: 40,
+            width: 42,
+            height: 42,
+            boxShadow: `0 6px 18px ${alpha(theme.palette.primary.main, 0.25)}`,
           }}
         >
           {icon}
@@ -789,6 +1176,18 @@ function SectionHeading({ icon, title, subtitle }) {
         <Typography variant="h4" component="h2">
           {title}
         </Typography>
+        <Chip
+          label={`<${title.replace(/\s+/g, "")} />`}
+          size="small"
+          className="code-font"
+          sx={{
+            ml: 0.5,
+            fontWeight: 700,
+            color: "primary.main",
+            bgcolor: alpha(theme.palette.primary.main, 0.1),
+            border: `1px solid ${alpha(theme.palette.primary.main, 0.25)}`,
+          }}
+        />
       </Stack>
       {subtitle && (
         <Typography sx={{ color: "text.secondary", mt: 1.25, maxWidth: 640 }}>{subtitle}</Typography>

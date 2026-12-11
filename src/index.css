@@ -7,4 +7,76 @@ body,
 
 body {
   font-family: Inter, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Developer IDE Dot-Grid + Radial Cyber Glow Backdrop */
+.dev-theme-bg-dark {
+  background-color: #070b14;
+  background-image:
+    radial-gradient(at 15% 15%, rgba(56, 189, 248, 0.14) 0px, transparent 48%),
+    radial-gradient(at 85% 25%, rgba(168, 85, 247, 0.12) 0px, transparent 50%),
+    radial-gradient(at 50% 80%, rgba(34, 197, 94, 0.08) 0px, transparent 50%),
+    radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px;
+  background-attachment: fixed;
+}
+
+.dev-theme-bg-light {
+  background-color: #f1f5f9;
+  background-image:
+    radial-gradient(at 15% 15%, rgba(37, 99, 235, 0.1) 0px, transparent 48%),
+    radial-gradient(at 85% 25%, rgba(124, 58, 237, 0.08) 0px, transparent 50%),
+    radial-gradient(rgba(100, 116, 139, 0.18) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px;
+  background-attachment: fixed;
+}
+
+.code-font {
+  font-family: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace;
+}
+
+@keyframes float3d {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 36px);
+  }
+  50% {
+    transform: translate3d(0, -8px, 44px);
+  }
+}
+
+@keyframes float3dDelayed {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 42px);
+  }
+  50% {
+    transform: translate3d(0, 7px, 50px);
+  }
+}
+
+.pop-3d-sm {
+  transform: translateZ(18px);
+  transform-style: preserve-3d;
+}
+
+.pop-3d-md {
+  transform: translateZ(30px);
+  transform-style: preserve-3d;
+}
+
+.pop-3d-lg {
+  transform: translateZ(44px);
+  transform-style: preserve-3d;
+}
+
+.float-badge-3d {
+  animation: float3d 4.2s ease-in-out infinite;
+  transform-style: preserve-3d;
+}
+
+.float-badge-3d-alt {
+  animation: float3dDelayed 4.8s ease-in-out infinite;
+  transform-style: preserve-3d;
 }
